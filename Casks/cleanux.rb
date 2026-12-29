@@ -2,8 +2,7 @@ cask "cleanux" do
   version "1.3.1"
   sha256 "00b41001a9b3cca09eb31e585c051927d038636abfc4b97b5f5575719b7d1e35"
 
-  url "https://github.com/mimmocrazy/CLeanux/releases/download/v#{version}/CLeanux_#{version}_x86_64.tar.gz",
-      verified: "github.com/mimmocrazy/CLeanux/"
+  url "https://github.com/mimmocrazy/CLeanux/releases/download/v#{version}/CLeanux_#{version}_x86_64.tar.gz"
   name "CLeanux"
   desc "Shows what fills a computer, and cleans it only after a preview"
   homepage "https://cleanux.pages.dev/"
