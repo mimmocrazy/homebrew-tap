@@ -1,6 +1,6 @@
 cask "cleanux" do
-  version "1.3.1"
-  sha256 "00b41001a9b3cca09eb31e585c051927d038636abfc4b97b5f5575719b7d1e35"
+  version "1.3.2"
+  sha256 "87d1a9734e7ac666ee0ca762d4ef832281dfa104dcbfd8ac69d21e17325da80e"
 
   url "https://github.com/mimmocrazy/CLeanux/releases/download/v#{version}/CLeanux_#{version}_x86_64.tar.gz"
   name "CLeanux"
