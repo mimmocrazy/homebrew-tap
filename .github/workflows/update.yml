@@ -1,0 +1,64 @@
+name: Follow the latest release
+
+# Writes Casks/cleanux.rb from the newest published release of CLeanux. Nothing to do: no commit.
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update
+  cancel-in-progress: false
+
+jobs:
+  cask:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE: mimmocrazy/CLeanux
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: The latest release, and its archive checked
+        id: release
+        run: |
+          set -euo pipefail
+          tag="$(gh release view -R "$SOURCE" --json tagName --jq .tagName)"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          version="${tag#v}"
+          if grep -qxF "  version \"$version\"" Casks/cleanux.rb 2>/dev/null; then
+            echo "Already at $version"
+            exit 0
+          fi
+          archive="CLeanux_${version}_x86_64.tar.gz"
+          mkdir "$RUNNER_TEMP/release"
+          cd "$RUNNER_TEMP/release"
+          gh release download "$tag" -R "$SOURCE" -p "$archive" -p SHA256SUMS
+          sha256sum --check --strict --ignore-missing SHA256SUMS
+          sum="$(sha256sum "$archive")"
+          { echo "tag=$tag"; echo "version=$version"; echo "sum=${sum%% *}"; } >>"$GITHUB_OUTPUT"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        if: steps.release.outputs.tag
+        with:
+          repository: mimmocrazy/CLeanux
+          ref: ${{ steps.release.outputs.tag }}
+          path: source
+          persist-credentials: false
+      - name: Write the cask
+        if: steps.release.outputs.tag
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+          SUM: ${{ steps.release.outputs.sum }}
+        run: |
+          set -euo pipefail
+          mkdir -p Casks
+          source/scripts/homebrew-cask.sh "$VERSION" "$SUM" >"$RUNNER_TEMP/cleanux.rb"
+          mv "$RUNNER_TEMP/cleanux.rb" Casks/cleanux.rb
+          rm -rf source
+          git add Casks/cleanux.rb
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "cleanux $VERSION"
+          git push
